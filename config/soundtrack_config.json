@@ -3,5 +3,18 @@
   "bpm": 114,
   "track_count": 8,
   "seed": 12345,
-  "required_tracks": [0, 3, 7]
+  "required_tracks": [0, 3, 7],
+  "effects": [
+    {
+      "type": "compressor",
+      "params": {
+        "threshold": [-6.0, 2.0, 0.0, 0.3],
+        "ratio":     [2.5, 0.5, 0.0, 0.1],
+        "attack_us": [30.0, 5.0, 0.0, 0.0],
+        "release_ms":[200.0, 30.0, 0.0, 0.0],
+        "gain":      [3.0, 1.0, 0.0, 0.1],
+        "mix":       [1.0, 0.0, 0.0, 0.0]
+      }
+    }
+  ]
 }

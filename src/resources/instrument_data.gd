@@ -43,6 +43,10 @@ var snippets: Array = []
 ## Only entries whose files exist on disk are included.
 var audio_manifest: Dictionary = {}
 
+## Raw effects data from JSON.
+## Each entry: { "type": "eq6", "params": { "band_0_db": [mean,std,p1,p2], ... } }
+var effects: Array = []
+
 
 # ---------------------------------------------------------------------------
 # Static helpers
@@ -122,6 +126,22 @@ static func load_from_json(path: String) -> InstrumentData:
 		snip.levels = _parse_int_array(snip_json.get("levels", [1]))
 		snip.silence_levels = _parse_int_array(snip_json.get("silence_levels", []))
 		inst.snippets.append(snip)
+
+	# Parse effects (if present)
+	for eff_json in json.get("effects", []):
+		var entry := {
+			"type": str(eff_json.get("type", "")),
+			"params": {}
+		}
+		var params_json = eff_json.get("params", {})
+		for param_name in params_json:
+			var arr = params_json[param_name]
+			if arr is Array and arr.size() >= 4:
+				var values: Array[float] = []
+				for i in range(4):
+					values.append(float(arr[i]))
+				entry["params"][str(param_name)] = values
+		inst.effects.append(entry)
 
 	inst._build_audio_manifest()
 	return inst

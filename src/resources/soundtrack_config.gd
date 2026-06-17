@@ -16,6 +16,10 @@ var seed: int = 0
 ## Tracks that MUST have an instrument assigned (0-indexed)
 var required_tracks: Array[int] = [0]
 
+## Soundtrack bus effects — same format as instrument "effects" array.
+## Parsed from soundtrack_config.json, applied to the Soundtrack submix bus.
+var effects: Array = []
+
 
 static func load_from_json(path: String) -> SoundtrackConfig:
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -39,5 +43,21 @@ static func load_from_json(path: String) -> SoundtrackConfig:
 	cfg.required_tracks.clear()
 	for t in json.get("required_tracks", [0]):
 		cfg.required_tracks.append(int(t))
+
+	# Parse Soundtrack bus effects
+	for eff_json in json.get("effects", []):
+		var entry := {
+			"type": str(eff_json.get("type", "")),
+			"params": {}
+		}
+		var params_json = eff_json.get("params", {})
+		for param_name in params_json:
+			var arr = params_json[param_name]
+			if arr is Array and arr.size() >= 4:
+				var values: Array[float] = []
+				for i in range(4):
+					values.append(float(arr[i]))
+				entry["params"][str(param_name)] = values
+		cfg.effects.append(entry)
 
 	return cfg

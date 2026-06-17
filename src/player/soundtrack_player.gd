@@ -16,6 +16,7 @@ const PLAYER_POOL_SIZE := 4
 
 var arrangement  ## Arrangement
 const _BeatClock = preload("res://src/player/beat_clock.gd")
+const TrackBusSetup = preload("res://src/audio/track_bus_setup.gd")
 
 var config  ## SoundtrackConfig
 var instruments: Array = []
@@ -41,6 +42,16 @@ var _audio_cache: Dictionary = {}
 var _pending_level: int = -1
 var _pending_since_beat: int = -1  ## Beat when next_level() was called
 
+# ---------------------------------------------------------------------------
+# Global modulation parameters — set these from outside to animate effects.
+# p1, p2 are piped into every effect parameter as:  value = base + p1*p1_coef + p2*p2_coef
+# ---------------------------------------------------------------------------
+var modulation_p1: float = 0.0
+var modulation_p2: float = 0.0
+
+var _last_p1: float = 0.0
+var _last_p2: float = 0.0
+
 
 # ---------------------------------------------------------------------------
 # Setup
@@ -51,9 +62,17 @@ func setup(_arrangement, _config, _instruments: Array) -> void:
 	config = _config
 	instruments = _instruments
 
+	TrackBusSetup.setup(config.track_count, arrangement, instruments, config.seed, config)
 	_build_lookups()
 	_create_player_pools()
 	_create_beat_clock()
+
+
+func _process(_delta: float) -> void:
+	if modulation_p1 != _last_p1 or modulation_p2 != _last_p2:
+		_last_p1 = modulation_p1
+		_last_p2 = modulation_p2
+		TrackBusSetup.update_modulation(modulation_p1, modulation_p2)
 
 
 func _build_lookups() -> void:
@@ -81,7 +100,7 @@ func _create_player_pools() -> void:
 		var pool: Array[AudioStreamPlayer] = []
 		for _i in range(PLAYER_POOL_SIZE):
 			var player := AudioStreamPlayer.new()
-			player.bus = "Master"
+			player.bus = TrackBusSetup.track_bus_name(track)
 			player.finished.connect(_on_player_finished.bind(player, track))
 			add_child(player)
 			pool.append(player)
