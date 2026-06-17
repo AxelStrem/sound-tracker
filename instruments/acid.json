@@ -1,0 +1,43 @@
+{
+  "id": "acid",
+  "name": "Acid",
+  "allowed_tracks": [1, 2, 3, 4, 5, 6, 7],
+  "incompatible": [],
+  "snippets": [
+    {
+      "id": "sample1",
+      "pulse": "93509350",
+      "notes": "0:36",
+      "offsets": [0],
+      "levels": [4, 7]
+    },
+    {
+      "id": "sample2",
+      "pulse": "91109110",
+      "notes": "0:36",
+      "offsets": [0],
+      "levels": [4, 7]
+    },
+    {
+      "id": "sample3",
+      "pulse": "67095607",
+      "notes": "0:36",
+      "offsets": [0],
+      "levels": [4, 7]
+    },
+    {
+      "id": "sample4",
+      "pulse": "90009000",
+      "notes": "0:36",
+      "offsets": [0],
+      "levels": [4, 7]
+    },
+    {
+      "id": "sample5",
+      "pulse": "90009000",
+      "notes": "0:36",
+      "offsets": [0],
+      "levels": [4]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "kit-909",
+  "name": "Kit 909",
+  "allowed_tracks": [0],
+  "incompatible": ["kit-909-bad", "phat-amen"],
+  "snippets": [
+    {
+      "id": "strong",
+      "pulse": "90009000",
+      "notes": "0:36",
+      "offsets": [0],
+      "levels": [3, 6]
+    }
+  ]
+}

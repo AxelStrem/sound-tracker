@@ -1,0 +1,274 @@
+class_name SoundtrackPlayer
+extends Node
+
+# ---------------------------------------------------------------------------
+# SoundtrackPlayer — runtime playback of an arrangement.
+#
+# Manages a pool of AudioStreamPlayer nodes per track, handles level
+# switching with drop-in/drop-out support.
+# ---------------------------------------------------------------------------
+
+signal level_changed(new_level: int)
+signal playback_finished()
+
+## Maximum concurrent AudioStreamPlayer instances per track (for overlapping tails).
+const PLAYER_POOL_SIZE := 4
+
+var arrangement  ## Arrangement
+const _BeatClock = preload("res://src/player/beat_clock.gd")
+
+var config  ## SoundtrackConfig
+var instruments: Array = []
+
+var current_level: int = 1
+var playing: bool = false
+
+# Internal state
+var _beat_clock  ## BeatClock
+var _inst_map: Dictionary = {}       # instrument_id -> InstrumentData
+var _snippet_map: Dictionary = {}    # "inst_id/snip_id" -> SnippetDef
+var _snip_beats: Dictionary = {}     # "inst_id/snip_id" -> beats
+
+# Pool: track_index -> Array[AudioStreamPlayer]
+var _player_pools: Array[Array] = []
+# Busy tracking: player -> slot info (for debug)
+var _busy_players: Dictionary = {}
+
+# Preloaded audio cache: path -> AudioStream
+var _audio_cache: Dictionary = {}
+
+# Level switching state
+var _pending_level: int = -1
+var _pending_since_beat: int = -1  ## Beat when next_level() was called
+
+
+# ---------------------------------------------------------------------------
+# Setup
+# ---------------------------------------------------------------------------
+
+func setup(_arrangement, _config, _instruments: Array) -> void:
+	arrangement = _arrangement
+	config = _config
+	instruments = _instruments
+
+	_build_lookups()
+	_create_player_pools()
+	_create_beat_clock()
+
+
+func _build_lookups() -> void:
+	_inst_map.clear()
+	_snippet_map.clear()
+	_snip_beats.clear()
+	for inst in instruments:
+		_inst_map[inst.id] = inst
+		for snip in inst.snippets:
+			var key := "%s/%s" % [inst.id, snip.id]
+			_snippet_map[key] = snip
+			_snip_beats[key] = snip.beats
+
+
+func _create_player_pools() -> void:
+	# Remove any existing player children
+	for child in get_children():
+		if child is AudioStreamPlayer:
+			child.queue_free()
+
+	_player_pools.clear()
+	_player_pools.resize(config.track_count)
+
+	for track in range(config.track_count):
+		var pool: Array[AudioStreamPlayer] = []
+		for _i in range(PLAYER_POOL_SIZE):
+			var player := AudioStreamPlayer.new()
+			player.bus = "Master"
+			player.finished.connect(_on_player_finished.bind(player, track))
+			add_child(player)
+			pool.append(player)
+		_player_pools[track] = pool
+
+
+func _create_beat_clock() -> void:
+	if _beat_clock:
+		_beat_clock.queue_free()
+
+	_beat_clock = _BeatClock.new()
+	_beat_clock.bpm = config.bpm
+	_beat_clock.loop_beats = config.loop_beats
+	_beat_clock.beat.connect(_on_beat)
+	_beat_clock.loop_finished.connect(_on_loop_finished)
+	add_child(_beat_clock)
+
+
+# ---------------------------------------------------------------------------
+# Playback control
+# ---------------------------------------------------------------------------
+
+func play() -> void:
+	playing = true
+	_beat_clock.start()
+
+
+func stop() -> void:
+	playing = false
+	_beat_clock.stop()
+	_stop_all_players()
+
+
+func next_level() -> void:
+	if _pending_level >= 0:
+		return  # already pending
+	_pending_level = current_level + 1
+	_pending_since_beat = _beat_clock.current_beat if _beat_clock else 0
+
+
+# ---------------------------------------------------------------------------
+# Beat handling
+# ---------------------------------------------------------------------------
+
+func _on_beat(beat_number: int) -> void:
+	if not playing:
+		return
+
+	var is_first_beat_of_new_level := false
+
+	# Check if we just switched levels (loop_finished fires before beat 0)
+	if beat_number == 0 and _pending_level < 0 and current_level > 1:
+		# This is the first beat after a level switch that was processed in loop_finished
+		# Actually, loop_finished sets _pending_level = -1 after advancing.
+		# We track this differently.
+		pass
+
+	for track in arrangement.tracks:
+		for slot in track.slots:
+			if slot.start_beat != beat_number:
+				continue
+
+			var inst = _inst_map.get(track.instrument_id)
+			if inst == null:
+				continue
+
+			var snip_beats := _get_snippet_beats(track.instrument_id, slot.snippet_id)
+			var is_end_aligned: bool = slot.start_beat + snip_beats == arrangement.loop_beats
+
+			# Determine drop mode
+			var is_drop_out: bool = false
+			var is_drop_in: bool = false
+			var level_for_audio: int = current_level
+
+			# Drop-in: first beat of new level, snippet starts at loop start
+			if beat_number == 0 and _level_just_switched:
+				is_drop_in = true
+				is_first_beat_of_new_level = true
+
+			# Drop-out: snippet ends at loop boundary AND switch was requested
+			# before or at the start of this snippet
+			if is_end_aligned and _pending_level >= 0:
+				if _pending_since_beat <= slot.start_beat:
+					is_drop_out = true
+
+			_play_slot(track.track_index, inst, slot, level_for_audio, is_drop_out, is_drop_in)
+
+	if is_first_beat_of_new_level:
+		_level_just_switched = false
+
+
+var _level_just_switched: bool = false
+
+
+func _on_loop_finished() -> void:
+	if _pending_level >= 0:
+		current_level = _pending_level
+		_pending_level = -1
+		_pending_since_beat = -1
+		_level_just_switched = true
+		level_changed.emit(current_level)
+
+
+# ---------------------------------------------------------------------------
+# Audio playback per slot
+# ---------------------------------------------------------------------------
+
+func _play_slot(track_index: int, inst, slot,
+		level: int, is_drop_out: bool, is_drop_in: bool) -> void:
+	var path = inst.resolve_audio(slot.snippet_id, slot.offset, level, is_drop_out, is_drop_in)
+	if path.is_empty():
+		return
+
+	var player := _acquire_player(track_index)
+	if player == null:
+		push_warning("SoundtrackPlayer: no free player for track %d" % track_index)
+		return
+
+	var stream := _load_audio(path)
+	if stream == null:
+		_release_player(track_index, player)
+		return
+
+	player.stream = stream
+	player.play()
+
+	_busy_players[player] = {
+		"track": track_index,
+		"slot": slot,
+		"inst_id": inst.id
+	}
+
+
+func _acquire_player(track_index: int) -> AudioStreamPlayer:
+	if track_index >= _player_pools.size():
+		return null
+	var pool: Array = _player_pools[track_index]
+	for player in pool:
+		if not player.playing:
+			return player
+	return null  # all busy
+
+
+func _release_player(track_index: int, player: AudioStreamPlayer) -> void:
+	player.stop()
+	player.stream = null
+	_busy_players.erase(player)
+
+
+func _on_player_finished(player: AudioStreamPlayer, track_index: int) -> void:
+	_release_player(track_index, player)
+
+
+func _stop_all_players() -> void:
+	for pool in _player_pools:
+		for player in pool:
+			player.stop()
+			player.stream = null
+	_busy_players.clear()
+
+
+# ---------------------------------------------------------------------------
+# Audio loading with cache
+# ---------------------------------------------------------------------------
+
+func _load_audio(path: String) -> AudioStream:
+	if path in _audio_cache:
+		return _audio_cache[path]
+
+	# load() automatically detects the resource type and caches it
+	var stream: AudioStream = load(path)
+
+	if stream:
+		_audio_cache[path] = stream
+	else:
+		push_warning("SoundtrackPlayer: failed to load audio: %s" % path)
+
+	return stream
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+func _get_snippet_beats(instrument_id: String, snippet_id: String) -> int:
+	return _snip_beats.get("%s/%s" % [instrument_id, snippet_id], 0)
+
+
+func clear_audio_cache() -> void:
+	_audio_cache.clear()

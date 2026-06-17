@@ -1,0 +1,36 @@
+{
+  "id": "bleeps",
+  "name": "Bleeps",
+  "allowed_tracks": [1, 2, 3, 4, 5, 6, 7],
+  "incompatible": [],
+  "snippets": [
+    {
+      "id": "sample1",
+      "pulse": "0120",
+      "notes": "0:36",
+      "offsets": [0],
+      "levels": [2]
+    },
+    {
+      "id": "sample2",
+      "pulse": "0111",
+      "notes": "0:36",
+      "offsets": [0],
+      "levels": [2]
+    },
+    {
+      "id": "sample3",
+      "pulse": "0040",
+      "notes": "0:36",
+      "offsets": [0],
+      "levels": [2]
+    },
+    {
+      "id": "sample4",
+      "pulse": "2201",
+      "notes": "0:36",
+      "offsets": [0],
+      "levels": [2]
+    }
+  ]
+}

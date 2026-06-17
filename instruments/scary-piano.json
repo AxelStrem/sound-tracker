@@ -1,0 +1,22 @@
+{
+  "id": "scary-piano",
+  "name": "Scary Piano",
+  "allowed_tracks": [1, 2, 3, 4, 5, 6, 7],
+  "incompatible": [],
+  "snippets": [
+    {
+      "id": "sample1",
+      "pulse": "90000000",
+      "notes": "0:36",
+      "offsets": [0],
+      "levels": [2]
+    },
+    {
+      "id": "sample2",
+      "pulse": "90000000",
+      "notes": "0:36",
+      "offsets": [0],
+      "levels": [2]
+    }
+  ]
+}

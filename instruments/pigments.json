@@ -1,0 +1,15 @@
+{
+  "id": "pigments",
+  "name": "Pigments",
+  "allowed_tracks": [1, 2, 3, 4, 5, 6, 7],
+  "incompatible": [],
+  "snippets": [
+    {
+      "id": "basic",
+      "pulse": "5040504070505040",
+      "notes": "0:36",
+      "offsets": [0],
+      "levels": [1]
+    }
+  ]
+}

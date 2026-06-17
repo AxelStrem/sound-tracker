@@ -1,0 +1,172 @@
+# ---------------------------------------------------------------------------
+# Soundtrack — global autoload singleton
+#
+# Public API:
+#   Soundtrack.configure("res://config/soundtrack_config.json")
+#   Soundtrack.load_instruments(["res://instruments/kick.json", ...])
+#   Soundtrack.generate_candidates(count=20) -> Array[ArrangementCandidate]
+#   Soundtrack.set_arrangement(candidate_or_arrangement)
+#   Soundtrack.play()
+#   Soundtrack.stop()
+#   Soundtrack.next_level()
+#   Soundtrack.get_state() -> Dictionary
+# ---------------------------------------------------------------------------
+
+extends Node
+
+const _SC = preload("res://src/resources/soundtrack_config.gd")
+const _ID = preload("res://src/resources/instrument_data.gd")
+const _Arranger = preload("res://src/core/arranger.gd")
+const _SP = preload("res://src/player/soundtrack_player.gd")
+
+var config  ## SoundtrackConfig
+var instruments: Array = []
+var current_arrangement  ## Arrangement
+var current_candidates: Array = []
+
+var _player  ## SoundtrackPlayer
+var _initialized: bool = false
+
+
+# ---------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------
+
+func configure(config_path: String) -> void:
+	config = _SC.load_from_json(config_path)
+	if config == null:
+		push_error("Soundtrack: failed to load config from: %s" % config_path)
+
+
+func load_instruments(paths: Array) -> void:
+	instruments.clear()
+	for p in paths:
+		var inst := _ID.load_from_json(p)
+		if inst:
+			instruments.append(inst)
+		else:
+			push_error("Soundtrack: failed to load instrument: %s" % p)
+
+
+# ---------------------------------------------------------------------------
+# Generation
+# ---------------------------------------------------------------------------
+
+func generate_candidates(count: int = 20) -> Array:
+	_ensure_ready()
+	if config == null or instruments.is_empty():
+		push_error("Soundtrack: call configure() and load_instruments() first")
+		return []
+
+	var arranger := _Arranger.new()
+	arranger.setup(instruments, config)
+	current_candidates = arranger.generate_candidates(count, config.seed)
+	return current_candidates
+
+
+func generate_one():
+	_ensure_ready()
+	if config == null or instruments.is_empty():
+		push_error("Soundtrack: call configure() and load_instruments() first")
+		return null
+
+	var arranger := _Arranger.new()
+	arranger.setup(instruments, config)
+	var results := arranger.generate_candidates(1, config.seed)
+	if results.size() > 0:
+		return results[0]
+	return null
+
+
+func score_arrangement(arr) -> Dictionary:
+	_ensure_ready()
+	if config == null or instruments.is_empty():
+		return {"pulse": 0.0, "harmony": 0.0}
+
+	var arranger := _Arranger.new()
+	arranger.setup(instruments, config)
+	return arranger.score_arrangement(arr)
+
+
+# ---------------------------------------------------------------------------
+# Playback
+# ---------------------------------------------------------------------------
+
+func set_arrangement(arr) -> void:
+	_set_arrangement_internal(arr.arrangement if arr else arr)
+
+
+func play() -> void:
+	if _player == null:
+		push_error("Soundtrack: call set_arrangement() first")
+		return
+	_player.play()
+
+
+func stop() -> void:
+	if _player:
+		_player.stop()
+
+
+func next_level() -> void:
+	if _player:
+		_player.next_level()
+
+
+# ---------------------------------------------------------------------------
+# State
+# ---------------------------------------------------------------------------
+
+func get_state() -> Dictionary:
+	return {
+		"playing": _player.playing if _player else false,
+		"current_level": _player.current_level if _player else 1,
+		"current_beat": _player._beat_clock.current_beat if _player and _player._beat_clock else 0,
+		"loop_beats": config.loop_beats if config else 32,
+		"bpm": config.bpm if config else 120,
+	}
+
+
+## Get the best candidate from the last generation run.
+func get_best_candidate():
+	if current_candidates.size() > 0:
+		return current_candidates[0]
+	return null
+
+
+## Get the Nth candidate (useful when caller wants to cycle through arrangements).
+func get_candidate(index: int):
+	if index >= 0 and index < current_candidates.size():
+		return current_candidates[index]
+	return null
+
+
+# ---------------------------------------------------------------------------
+# Internal
+# ---------------------------------------------------------------------------
+
+func _ensure_ready() -> void:
+	if _initialized:
+		return
+	_initialized = true
+
+
+func _set_arrangement_internal(arr) -> void:
+	if arr == null:
+		return
+
+	current_arrangement = arr
+
+	# Create or reset player
+	if _player:
+		_player.stop()
+		_player.queue_free()
+
+	_player = _SP.new()
+	_player.setup(arr, config, instruments)
+	_player.level_changed.connect(_on_level_changed)
+	add_child(_player)
+
+
+func _on_level_changed(new_level: int) -> void:
+	print("Soundtrack: level changed to %d" % new_level)

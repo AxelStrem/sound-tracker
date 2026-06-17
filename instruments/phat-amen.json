@@ -1,0 +1,15 @@
+{
+  "id": "phat-amen",
+  "name": "Phat Amen",
+  "allowed_tracks": [0],
+  "incompatible": ["kit-909", "kit-909-bad"],
+  "snippets": [
+    {
+      "id": "basic",
+      "pulse": "6010600060106000",
+      "notes": "0:36",
+      "offsets": [0],
+      "levels": [3, 7]
+    }
+  ]
+}
