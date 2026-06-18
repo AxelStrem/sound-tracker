@@ -4,7 +4,7 @@
 # Public API:
 #   Soundtrack.configure("res://config/soundtrack_config.json")
 #   Soundtrack.load_instruments(["res://instruments/kick.json", ...])
-#   Soundtrack.generate_candidates(count=20) -> Array[ArrangementCandidate]
+#   Soundtrack.generate_candidates(count=20) -> Array[STArrangement.ArrangementCandidate]
 #   Soundtrack.set_arrangement(candidate_or_arrangement)
 #   Soundtrack.play()
 #   Soundtrack.stop()
@@ -16,17 +16,14 @@ extends Node
 
 signal level_changed(new_level: int)
 
-const _SC = preload("res://src/resources/soundtrack_config.gd")
-const _ID = preload("res://src/resources/instrument_data.gd")
-const _Arranger = preload("res://src/core/arranger.gd")
-const _SP = preload("res://src/player/soundtrack_player.gd")
 
-var config  ## SoundtrackConfig
+
+var config  ## STSoundtrackConfig
 var instruments: Array = []
-var current_arrangement  ## Arrangement
+var current_arrangement  ## STArrangement
 var current_candidates: Array = []
 
-var _player  ## SoundtrackPlayer
+var _player  ## STSoundtrackPlayer
 var _initialized: bool = false
 
 
@@ -35,7 +32,7 @@ var _initialized: bool = false
 # ---------------------------------------------------------------------------
 
 func configure(config_path: String) -> void:
-	config = _SC.load_from_json(config_path)
+	config = STSoundtrackConfig.load_from_json(config_path)
 	if config == null:
 		push_error("Soundtrack: failed to load config from: %s" % config_path)
 
@@ -43,7 +40,7 @@ func configure(config_path: String) -> void:
 func load_instruments(paths: Array) -> void:
 	instruments.clear()
 	for p in paths:
-		var inst := _ID.load_from_json(p)
+		var inst := STInstrumentData.load_from_json(p)
 		if inst:
 			instruments.append(inst)
 		else:
@@ -60,7 +57,7 @@ func generate_candidates(count: int = 20) -> Array:
 		push_error("Soundtrack: call configure() and load_instruments() first")
 		return []
 
-	var arranger := _Arranger.new()
+	var arranger := STArranger.new()
 	arranger.setup(instruments, config)
 	current_candidates = arranger.generate_candidates(count, config.rng_seed)
 	return current_candidates
@@ -72,7 +69,7 @@ func generate_one():
 		push_error("Soundtrack: call configure() and load_instruments() first")
 		return null
 
-	var arranger := _Arranger.new()
+	var arranger := STArranger.new()
 	arranger.setup(instruments, config)
 	var results := arranger.generate_candidates(1, config.rng_seed)
 	if results.size() > 0:
@@ -85,7 +82,7 @@ func score_arrangement(arr) -> Dictionary:
 	if config == null or instruments.is_empty():
 		return {"pulse": 0.0, "harmony": 0.0}
 
-	var arranger := _Arranger.new()
+	var arranger := STArranger.new()
 	arranger.setup(instruments, config)
 	return arranger.score_arrangement(arr)
 
@@ -204,7 +201,7 @@ func _set_arrangement_internal(arr) -> void:
 		_player.stop()
 		_player.queue_free()
 
-	_player = _SP.new()
+	_player = STSoundtrackPlayer.new()
 	_player.setup(arr, config, instruments)
 	_player.level_changed.connect(_on_level_changed)
 	add_child(_player)

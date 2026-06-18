@@ -1,4 +1,4 @@
-class_name InstrumentData
+class_name STInstrumentData
 extends RefCounted
 
 # ---------------------------------------------------------------------------
@@ -96,7 +96,7 @@ static func _parse_notes(raw: String) -> Dictionary:
 # Loading
 # ---------------------------------------------------------------------------
 
-static func load_from_json(path: String) -> InstrumentData:
+static func load_from_json(path: String) -> STInstrumentData:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		push_error("InstrumentData: cannot open: %s" % path)
@@ -109,7 +109,7 @@ static func load_from_json(path: String) -> InstrumentData:
 		push_error("InstrumentData: invalid JSON in: %s" % path)
 		return null
 
-	var inst := InstrumentData.new()
+	var inst := STInstrumentData.new()
 	inst.id = str(json.get("id", ""))
 	inst.name = str(json.get("name", inst.id))
 	inst.allowed_tracks = _parse_int_array(json.get("allowed_tracks", []))

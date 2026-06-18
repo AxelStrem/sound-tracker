@@ -1,4 +1,4 @@
-class_name SoundtrackPlayer
+class_name STSoundtrackPlayer
 extends Node
 
 # ---------------------------------------------------------------------------
@@ -13,18 +13,17 @@ signal level_changed(new_level: int)
 ## Maximum concurrent AudioStreamPlayer instances per track (for overlapping tails).
 const PLAYER_POOL_SIZE := 4
 
-var arrangement  ## Arrangement
-const _BeatClock = preload("res://src/player/beat_clock.gd")
+var arrangement  ## STArrangement
 
-var config  ## SoundtrackConfig
+var config  ## STSoundtrackConfig
 var instruments: Array = []
 
 var current_level: int = 1
 var playing: bool = false
 
 # Internal state
-var _beat_clock  ## BeatClock
-var _inst_map: Dictionary = {}       # instrument_id -> InstrumentData
+var _beat_clock  ## STBeatClock
+var _inst_map: Dictionary = {}       # instrument_id -> STInstrumentData
 var _snippet_map: Dictionary = {}    # "inst_id/snip_id" -> SnippetDef
 var _snip_beats: Dictionary = {}     # "inst_id/snip_id" -> beats
 
@@ -60,7 +59,7 @@ func setup(_arrangement, _config, _instruments: Array) -> void:
 	config = _config
 	instruments = _instruments
 
-	TrackBusSetup.setup(config.track_count, arrangement, instruments, config.rng_seed, config)
+	STTrackBusSetup.setup(config.track_count, arrangement, instruments, config.rng_seed, config)
 	_build_lookups()
 	_create_player_pools()
 	_create_beat_clock()
@@ -70,7 +69,7 @@ func _process(_delta: float) -> void:
 	if modulation_p1 != _last_p1 or modulation_p2 != _last_p2:
 		_last_p1 = modulation_p1
 		_last_p2 = modulation_p2
-		TrackBusSetup.update_modulation(modulation_p1, modulation_p2)
+		STTrackBusSetup.update_modulation(modulation_p1, modulation_p2)
 
 
 func _build_lookups() -> void:
@@ -98,7 +97,7 @@ func _create_player_pools() -> void:
 		var pool: Array[AudioStreamPlayer] = []
 		for _i in range(PLAYER_POOL_SIZE):
 			var player := AudioStreamPlayer.new()
-			player.bus = TrackBusSetup.track_bus_name(track)
+			player.bus = STTrackBusSetup.track_bus_name(track)
 			player.finished.connect(_on_player_finished.bind(player, track))
 			add_child(player)
 			pool.append(player)
@@ -109,7 +108,7 @@ func _create_beat_clock() -> void:
 	if _beat_clock:
 		_beat_clock.queue_free()
 
-	_beat_clock = _BeatClock.new()
+	_beat_clock = STBeatClock.new()
 	_beat_clock.bpm = config.bpm
 	_beat_clock.loop_beats = config.loop_beats
 	_beat_clock.beat.connect(_on_beat)

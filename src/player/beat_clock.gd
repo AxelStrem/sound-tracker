@@ -1,4 +1,4 @@
-class_name BeatClock
+class_name STBeatClock
 extends Node
 
 # ---------------------------------------------------------------------------

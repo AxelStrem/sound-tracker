@@ -1,4 +1,4 @@
-class_name EffectSpec
+class_name STEffectSpec
 extends RefCounted
 
 # ---------------------------------------------------------------------------

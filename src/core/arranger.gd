@@ -1,9 +1,6 @@
-class_name Arranger
+class_name STArranger
 extends RefCounted
 
-const _Arr = preload("res://src/resources/arrangement.gd")
-const _SC = preload("res://src/resources/soundtrack_config.gd")
-const _ID = preload("res://src/resources/instrument_data.gd")
 
 # ---------------------------------------------------------------------------
 # Arranger — generates arrangements from instruments using seed-based RNG,
@@ -11,11 +8,11 @@ const _ID = preload("res://src/resources/instrument_data.gd")
 # ---------------------------------------------------------------------------
 
 var _instruments: Array = []
-var _config  ## SoundtrackConfig
+var _config  ## STSoundtrackConfig
 var _rng: RandomNumberGenerator
 
 # Lookup cache built during scoring
-var _inst_map: Dictionary = {}     # instrument_id -> InstrumentData
+var _inst_map: Dictionary = {}       # instrument_id -> STInstrumentData
 var _snippet_map: Dictionary = {}  # "inst_id/snip_id" -> SnippetDef
 var _snip_beats: Dictionary = {}   # "inst_id/snip_id" -> beats
 
@@ -90,7 +87,7 @@ func score_arrangement(arrangement) -> Dictionary:
 
 func _generate_one():
 	var assigned_ids: Array = []
-	var track_inst: Dictionary = {}  # track_index -> InstrumentData
+	var track_inst: Dictionary = {}  # track_index -> STInstrumentData
 
 	# --- Required tracks first (in random order) ---
 	var required = _config.required_tracks.duplicate()
@@ -131,7 +128,7 @@ func _generate_one():
 		return null
 
 	# --- Build TrackArrangement with snippet slots ---
-	var arrangement = _Arr.new()
+	var arrangement = STArrangement.new()
 	arrangement.loop_beats = _config.loop_beats
 	arrangement.bpm = _config.bpm
 
@@ -141,7 +138,7 @@ func _generate_one():
 		if slots == null:
 			return null  # couldn't fill, discard this candidate
 
-		var ta = _Arr.TrackArrangement.new()
+		var ta = STArrangement.TrackArrangement.new()
 		ta.track_index = track
 		ta.instrument_id = instrument.id
 		ta.slots = slots
@@ -150,7 +147,7 @@ func _generate_one():
 	# --- Score ---
 	var scores := score_arrangement(arrangement)
 
-	var cand := _Arr.ArrangementCandidate.new()
+	var cand := STArrangement.ArrangementCandidate.new()
 	cand.arrangement = arrangement
 	cand.pulse_score = scores["pulse"]
 	cand.harmony_score = scores["harmony"]
@@ -188,7 +185,7 @@ func _fill_track(inst):
 				break
 			var offset = snip.offsets[_rng.randi() % snip.offsets.size()]
 
-			var slot := _Arr.SnippetSlot.new()
+			var slot := STArrangement.SnippetSlot.new()
 			slot.snippet_id = snip.id
 			slot.offset = offset
 			slot.start_beat = beat
@@ -387,13 +384,13 @@ func _build_lookups() -> void:
 
 static func generate_from_paths(instrument_paths: Array, config_path: String,
 		candidate_count: int = 20) -> Array:
-	var config := _SC.load_from_json(config_path)
+	var config := STSoundtrackConfig.load_from_json(config_path)
 	if config == null:
 		return []
 
 	var instruments: Array = []
 	for ip in instrument_paths:
-		var inst := _ID.load_from_json(ip)
+		var inst := STInstrumentData.load_from_json(ip)
 		if inst:
 			instruments.append(inst)
 
@@ -401,6 +398,6 @@ static func generate_from_paths(instrument_paths: Array, config_path: String,
 		push_error("Arranger: no instruments loaded")
 		return []
 
-	var arranger = load("res://src/core/arranger.gd").new()
+	var arranger = STArranger.new()
 	arranger.setup(instruments, config)
 	return arranger.generate_candidates(candidate_count, config.rng_seed)

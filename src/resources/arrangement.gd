@@ -1,7 +1,7 @@
 # ---------------------------------------------------------------------------
 # Arrangement data model — all classes in one file (only one class_name allowed)
 # ---------------------------------------------------------------------------
-class_name Arrangement
+class_name STArrangement
 extends RefCounted
 
 # =========================================================================
@@ -55,7 +55,7 @@ func get_track(index: int):
 # =========================================================================
 class ArrangementCandidate extends RefCounted:
 
-	var arrangement  ## Arrangement
+	var arrangement  ## STArrangement
 	var pulse_score: float = 0.0      ## 0-1, higher = better pulse alignment
 	var harmony_score: float = 0.0    ## 0-1, higher = better note harmony
 

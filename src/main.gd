@@ -173,7 +173,7 @@ func _on_slider_changed(_value: float) -> void:
 	if _slider_vol:
 		var vol := _slider_vol.slider.value
 		_slider_vol.value_label.text = "%.1f dB" % vol
-		var st_idx := TrackBusSetup.soundtrack_bus_index()
+		var st_idx := STTrackBusSetup.soundtrack_bus_index()
 		if st_idx >= 0:
 			AudioServer.set_bus_volume_db(st_idx, vol)
 

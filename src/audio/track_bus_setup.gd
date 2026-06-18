@@ -1,4 +1,4 @@
-class_name TrackBusSetup
+class_name STTrackBusSetup
 extends RefCounted
 
 # ---------------------------------------------------------------------------
@@ -277,14 +277,13 @@ static func _dump_bus_topology() -> void:
 		var send := AudioServer.get_bus_send(i)
 		var vol := AudioServer.get_bus_volume_db(i)
 		var fx_count := AudioServer.get_bus_effect_count(i)
-		var active := AudioServer.is_bus_channel_active(i, 0)
 		var peak_l := AudioServer.get_bus_peak_volume_left_db(i, 0)
 		var peak_r := AudioServer.get_bus_peak_volume_right_db(i, 0)
 		var fx_names: Array[String] = []
 		for fi in range(fx_count):
 			var efx := AudioServer.get_bus_effect(i, fi)
 			fx_names.append(efx.get_class() if efx else "null")
-		print("  [%d] %-12s → %-12s  vol=%+.1f dB  active=%s  peak=[%+.1f, %+.1f]  fx=%s" % [i, bname, send, vol, active, peak_l, peak_r, ",".join(fx_names)])
+		print("  [%d] %-12s → %-12s  vol=%+.1f dB  peak=[%+.1f, %+.1f]  fx=%s" % [i, bname, send, vol, peak_l, peak_r, ",".join(fx_names)])
 	# Also print the bus count the editor should see
 	print("  Total buses: %d (editor Audio tab should show this many)" % AudioServer.bus_count)
 

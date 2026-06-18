@@ -1,4 +1,4 @@
-class_name SoundtrackConfig
+class_name STSoundtrackConfig
 extends RefCounted
 
 ## Loop length in beats (same throughout the soundtrack lifetime)
@@ -31,7 +31,7 @@ var effects: Array = []
 var multiband: Dictionary = {}
 
 
-static func load_from_json(path: String) -> SoundtrackConfig:
+static func load_from_json(path: String) -> STSoundtrackConfig:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		push_error("SoundtrackConfig: cannot open file: %s" % path)
@@ -44,7 +44,7 @@ static func load_from_json(path: String) -> SoundtrackConfig:
 		push_error("SoundtrackConfig: invalid JSON in: %s" % path)
 		return null
 
-	var cfg := SoundtrackConfig.new()
+	var cfg := STSoundtrackConfig.new()
 	cfg.loop_beats = int(json.get("loop_beats", 32))
 	cfg.bpm = int(json.get("bpm", 120))
 	cfg.track_count = int(json.get("track_count", 8))
