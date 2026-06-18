@@ -3,6 +3,25 @@
   "name": "Bleeps",
   "allowed_tracks": [1, 2, 3, 4, 5, 6, 7],
   "incompatible": [],
+  "effects": [
+    {
+      "type": "reverb",
+      "params": {
+        "room_size":     [0.85, 0.05, 0.0, 0.05],
+        "damping":       [0.25, 0.08, 0.0, 0.0],
+        "wet":           [0.65, 0.08, 0.0, 0.1],
+        "dry":           [0.7, 0.05, 0.0, 0.0],
+        "predelay_msec": [50.0, 15.0, 0.0, 0.0],
+        "spread":        [0.95, 0.05, 0.0, 0.0]
+      }
+    },
+    {
+      "type": "volume",
+      "params": {
+        "gain": [-10.0, 1.0, 10.0, 0.0]
+      }
+    }
+  ],
   "snippets": [
     {
       "id": "sample1",

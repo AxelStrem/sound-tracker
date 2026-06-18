@@ -26,6 +26,31 @@ func _rng_pick(arr: Array):
 	return arr[_rng.randi() % arr.size()]
 
 
+## Pick from `arr` weighted by each element's `.probability` property.
+## Elements with probability ≤ 0 are excluded. Returns null if none eligible.
+func _rng_pick_weighted(arr: Array):
+	var total: float = 0.0
+	var eligible: Array = []
+	for elem in arr:
+		var w: float = elem.get("probability") if "probability" in elem else 1.0
+		if w > 0.0:
+			eligible.append(elem)
+			total += w
+	if eligible.is_empty():
+		return null
+	if total <= 0.0:
+		return eligible[_rng.randi() % eligible.size()]
+
+	var r := _rng.randf() * total
+	var accum: float = 0.0
+	for elem in eligible:
+		var w: float = elem.get("probability") if "probability" in elem else 1.0
+		accum += w
+		if r <= accum:
+			return elem
+	return eligible[eligible.size() - 1]  # float rounding safety
+
+
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
@@ -81,7 +106,9 @@ func _generate_one():
 		var candidates := _get_instrument_candidates(track, assigned_ids)
 		if candidates.is_empty():
 			return null  # impossible config, discard candidate
-		var req_inst = _rng_pick(candidates)
+		var req_inst = _rng_pick_weighted(candidates)
+		if req_inst == null:
+			return null
 		track_inst[track] = req_inst
 		assigned_ids.append(req_inst.id)
 
@@ -94,7 +121,9 @@ func _generate_one():
 		var candidates := _get_instrument_candidates(track, assigned_ids)
 		if candidates.is_empty():
 			continue
-		var opt_inst = _rng_pick(candidates)
+		var opt_inst = _rng_pick_weighted(candidates)
+		if opt_inst == null:
+			continue
 		track_inst[track] = opt_inst
 		assigned_ids.append(opt_inst.id)
 
@@ -153,7 +182,10 @@ func _fill_track(inst):
 				ok = false
 				break
 
-			var snip = _rng_pick(candidates)
+			var snip = _rng_pick_weighted(candidates)
+			if snip == null:
+				ok = false
+				break
 			var offset = snip.offsets[_rng.randi() % snip.offsets.size()]
 
 			var slot := _Arr.SnippetSlot.new()

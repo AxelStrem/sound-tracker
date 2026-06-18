@@ -23,6 +23,10 @@ signal loop_finished()
 ## Current beat position within the loop (0-indexed).
 var current_beat: int = 0
 
+## Fractional position within the current beat (0.0 .. 1.0).
+## Smoothly interpolates between beats for animation use.
+var beat_fraction: float = 0.0
+
 ## Elapsed time in seconds since playback started.
 var elapsed: float = 0.0
 
@@ -69,3 +73,5 @@ func _process(delta: float) -> void:
 		if current_beat >= loop_beats:
 			current_beat = 0
 			loop_finished.emit()
+
+	beat_fraction = _accumulator / _seconds_per_beat

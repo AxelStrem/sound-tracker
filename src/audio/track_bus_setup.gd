@@ -8,14 +8,18 @@ extends RefCounted
 #
 # Bus topology after setup (track_count=8):
 #   0: Master
-#   1: track_0  → Soundtrack
-#   2: track_1  → Soundtrack
+#   1: Soundtrack → Master
+#   2: Mix        → Soundtrack
+#   3: track_0    → Mix
+#   4: track_1    → Mix
 #   ...
-#   8: track_7  → Soundtrack
-#   9: Soundtrack → Master
+#  10: track_7    → Mix
+# (Indices are sequential based on AudioServer.bus_count at creation time;
+#  all routing is by bus name so the exact indices don't matter.)
 # ---------------------------------------------------------------------------
 
 const SOUNDTRACK_BUS := &"Soundtrack"
+const MIX_BUS := &"Mix"
 const TRACK_BUS_PREFIX := "track_"
 
 # Per-track effect chains (populated by setup, read by update_modulation)
@@ -77,13 +81,25 @@ static func setup(track_count: int, arrangement, instruments: Array, seed: int, 
 	for inst in instruments:
 		inst_map[inst.id] = inst
 
-	# Create buses and effect chains
+	# === Soundtrack bus (outputs to Master) — create FIRST so sends can target it ===
+	var st_idx := AudioServer.bus_count
+	AudioServer.add_bus(st_idx)
+	AudioServer.set_bus_name(st_idx, SOUNDTRACK_BUS)
+	AudioServer.set_bus_send(st_idx, &"Master")
+
+	# === Mix bus (intermediate, sits between track buses and Soundtrack) ===
+	var mix_idx := AudioServer.bus_count
+	AudioServer.add_bus(mix_idx)
+	AudioServer.set_bus_name(mix_idx, MIX_BUS)
+	AudioServer.set_bus_send(mix_idx, SOUNDTRACK_BUS)
+
+	# Create track buses → send to Mix (both Mix and Soundtrack now exist)
 	for i in range(track_count):
-		var bus_idx := 1 + i
+		var bus_idx := AudioServer.bus_count
 		AudioServer.add_bus(bus_idx)
 		var bus_name := _track_bus_name(i)
 		AudioServer.set_bus_name(bus_idx, bus_name)
-		AudioServer.set_bus_send(bus_idx, SOUNDTRACK_BUS)
+		AudioServer.set_bus_send(bus_idx, MIX_BUS)
 
 		var chain := PerTrackEffects.new()
 		chain.bus_idx = bus_idx
@@ -142,7 +158,8 @@ static func _track_bus_name(track_index: int) -> StringName:
 static func _remove_existing_buses() -> void:
 	var i := AudioServer.bus_count - 1
 	while i >= 0:
-		if AudioServer.get_bus_name(i).begins_with(TRACK_BUS_PREFIX):
+		var name := AudioServer.get_bus_name(i)
+		if name.begins_with(TRACK_BUS_PREFIX) or name == MIX_BUS or name == SOUNDTRACK_BUS:
 			AudioServer.remove_bus(i)
 		i -= 1
 
@@ -152,6 +169,16 @@ static func _find_bus_index_by_name(bus_name: StringName) -> int:
 		if AudioServer.get_bus_name(i) == bus_name:
 			return i
 	return -1
+
+
+## Public: find the Soundtrack bus index (useful for volume control).
+static func soundtrack_bus_index() -> int:
+	return _find_bus_index_by_name(SOUNDTRACK_BUS)
+
+
+## Public: find the Mix bus index.
+static func mix_bus_index() -> int:
+	return _find_bus_index_by_name(MIX_BUS)
 
 
 # =========================================================================

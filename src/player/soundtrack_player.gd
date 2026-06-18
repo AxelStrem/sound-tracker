@@ -270,8 +270,13 @@ func _load_audio(path: String) -> AudioStream:
 	if path in _audio_cache:
 		return _audio_cache[path]
 
-	# load() automatically detects the resource type and caches it
+	# Try ResourceLoader first (works in editor and for imported resources in .pck)
 	var stream: AudioStream = load(path)
+
+	# Fallback: in exported builds, audio files live alongside the executable
+	# and Godot's import pipeline isn't available. Load directly from the filesystem.
+	if stream == null:
+		stream = _load_audio_direct(path)
 
 	if stream:
 		_audio_cache[path] = stream
@@ -279,6 +284,31 @@ func _load_audio(path: String) -> AudioStream:
 		push_warning("SoundtrackPlayer: failed to load audio: %s" % path)
 
 	return stream
+
+
+## Direct filesystem loading for exported builds where audio is outside the .pck.
+## .ogg and .mp3 are loaded natively by ResourceLoader even at runtime;
+## .wav requires raw PCM loading because Godot's import pipeline isn't available.
+func _load_audio_direct(path: String) -> AudioStream:
+	# res:// paths fall back to the filesystem automatically in exported builds.
+	# FileAccess can read the raw file even when it's not in the .pck.
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+
+	var ext := path.get_extension().to_lower()
+	match ext:
+		"wav":
+			var bytes := file.get_buffer(file.get_length())
+			file.close()
+			var stream := AudioStreamWAV.new()
+			stream.data = bytes
+			return stream
+		_:
+			# .ogg and .mp3 should already succeed via load() above;
+			# other formats aren't supported for direct loading.
+			file.close()
+			return null
 
 
 # ---------------------------------------------------------------------------

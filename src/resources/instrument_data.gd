@@ -12,6 +12,7 @@ class SnippetDef:
 	var offsets: Array = [0]        ## Available pitch offsets (semitones)
 	var levels: Array = [1]         ## Available levels
 	var silence_levels: Array = []  ## Levels that are explicitly silent (empty)
+	var probability: float = 1.0    ## Weight for random selection (0 = disabled)
 
 	## Return note dict with notes shifted by `offset` semitones.
 	func get_notes_for_offset(offset: int) -> Dictionary:
@@ -37,6 +38,9 @@ var name: String = ""
 var allowed_tracks: Array = []        ## Track indices this instrument may use
 var incompatible: Array = []           ## Instrument ids incompatible with this one
 var snippets: Array = []
+
+## Weight for random instrument selection (0 = never chosen, higher = more likely).
+var probability: float = 1.0
 
 ## Audio manifest built from disk scan.
 ## Structure: snippet_id -> offset -> level -> { "main": path, "drop_out": path, "drop_in": path }
@@ -109,6 +113,7 @@ static func load_from_json(path: String) -> InstrumentData:
 	inst.id = str(json.get("id", ""))
 	inst.name = str(json.get("name", inst.id))
 	inst.allowed_tracks = _parse_int_array(json.get("allowed_tracks", []))
+	inst.probability = maxf(0.0, float(json.get("probability", 1.0)))
 
 	for s in json.get("incompatible", []):
 		inst.incompatible.append(str(s))
@@ -125,6 +130,7 @@ static func load_from_json(path: String) -> InstrumentData:
 		snip.offsets = _parse_int_array(snip_json.get("offsets", [0]))
 		snip.levels = _parse_int_array(snip_json.get("levels", [1]))
 		snip.silence_levels = _parse_int_array(snip_json.get("silence_levels", []))
+		snip.probability = maxf(0.0, float(snip_json.get("probability", 1.0)))
 		inst.snippets.append(snip)
 
 	# Parse effects (if present)
@@ -148,7 +154,10 @@ static func load_from_json(path: String) -> InstrumentData:
 
 
 # ---------------------------------------------------------------------------
-# Audio manifest builder — scans disk for audio files
+# Audio manifest builder — scans disk for audio files.
+# Discovers offsets and levels from folder structure automatically.
+# After building, populates snip.offsets and snip.levels from discovered data
+# if they were not explicitly provided in the JSON.
 # ---------------------------------------------------------------------------
 
 const AUDIO_EXTENSIONS := ["ogg", "wav", "mp3"]
@@ -159,25 +168,60 @@ func _build_audio_manifest() -> void:
 
 	for snip in snippets:
 		var snip_manifest := {}
-		for offset in snip.offsets:
+		var discovered_offsets: Array[int] = []
+		var discovered_levels: Array[int] = []
+
+		# Scan offset directories under audio/{inst_id}/{snip_id}/
+		var snip_dir := "%s%s/" % [base, snip.id]
+		var offsets := _list_subdirs(snip_dir)
+		if offsets.is_empty():
+			continue
+
+		for offset_str in offsets:
+			if not offset_str.is_valid_int():
+				continue
+			var offset := int(offset_str)
 			var offset_dir := "%s%s/%d/" % [base, snip.id, offset]
 			var offset_manifest := {}
 
-			for level in snip.levels:
+			# Scan level files: l{level}.ogg, l{level}_drop_out.ogg, l{level}_drop_in.ogg
+			var files := _list_files(offset_dir)
+			var levels_for_offset: Array[int] = []
+
+			# Collect all level numbers from filenames
+			for fname in files:
+				# Match l<num> or l<num>_drop_out or l<num>_drop_in
+				if not fname.begins_with("l"):
+					continue
+				var rest := fname.substr(1)  # strip 'l'
+				var num_str := ""
+				for ch in rest:
+					if ch >= "0" and ch <= "9":
+						num_str += ch
+					else:
+						break
+				if num_str.is_empty():
+					continue
+				var level := int(num_str)
+				if level <= 0:
+					continue
+				if level not in levels_for_offset:
+					levels_for_offset.append(level)
+
+			levels_for_offset.sort()
+
+			for level in levels_for_offset:
 				var entry := {}
 
-				# Main sound
-				var main_path := _find_file(offset_dir + "l%d." % level)
+				var main_path = _find_file(offset_dir + "l%d." % level)
 				if not main_path.is_empty():
 					entry["main"] = main_path
 
-				# Drop-out (optional)
-				var drop_out_path := _find_file(offset_dir + "l%d_drop_out." % level)
+				var drop_out_path = _find_file(offset_dir + "l%d_drop_out." % level)
 				if not drop_out_path.is_empty():
 					entry["drop_out"] = drop_out_path
 
-				# Drop-in (optional)
-				var drop_in_path := _find_file(offset_dir + "l%d_drop_in." % level)
+				var drop_in_path = _find_file(offset_dir + "l%d_drop_in." % level)
 				if not drop_in_path.is_empty():
 					entry["drop_in"] = drop_in_path
 
@@ -186,9 +230,55 @@ func _build_audio_manifest() -> void:
 
 			if not offset_manifest.is_empty():
 				snip_manifest[offset] = offset_manifest
+				if offset not in discovered_offsets:
+					discovered_offsets.append(offset)
+				for lvl in levels_for_offset:
+					if lvl not in discovered_levels:
+						discovered_levels.append(lvl)
 
 		if not snip_manifest.is_empty():
 			audio_manifest[snip.id] = snip_manifest
+
+		# Populate snippet offsets/levels from discovered data if not user-provided
+		discovered_offsets.sort()
+		discovered_levels.sort()
+
+		if snip.offsets.is_empty() or snip.offsets == [0]:
+			snip.offsets = discovered_offsets
+		if snip.levels.is_empty() or snip.levels == [1]:
+			snip.levels = discovered_levels
+
+
+# Scan a directory for subdirectories (returns their names, not full paths).
+func _list_subdirs(dir_path: String) -> Array[String]:
+	var out: Array[String] = []
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return out
+	dir.list_dir_begin()
+	var name := dir.get_next()
+	while name != "":
+		if dir.current_is_dir() and not name.begins_with("."):
+			out.append(name)
+		name = dir.get_next()
+	dir.list_dir_end()
+	return out
+
+
+# Scan a directory for files (returns filenames only).
+func _list_files(dir_path: String) -> Array[String]:
+	var out: Array[String] = []
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return out
+	dir.list_dir_begin()
+	var name := dir.get_next()
+	while name != "":
+		if not dir.current_is_dir():
+			out.append(name)
+		name = dir.get_next()
+	dir.list_dir_end()
+	return out
 
 
 func _find_file(path_no_ext: String) -> String:

@@ -14,6 +14,8 @@
 
 extends Node
 
+signal level_changed(new_level: int)
+
 const _SC = preload("res://src/resources/soundtrack_config.gd")
 const _ID = preload("res://src/resources/instrument_data.gd")
 const _Arranger = preload("res://src/core/arranger.gd")
@@ -122,9 +124,22 @@ func get_state() -> Dictionary:
 		"playing": _player.playing if _player else false,
 		"current_level": _player.current_level if _player else 1,
 		"current_beat": _player._beat_clock.current_beat if _player and _player._beat_clock else 0,
+		"beat_fraction": _player._beat_clock.beat_fraction if _player and _player._beat_clock else 0.0,
 		"loop_beats": config.loop_beats if config else 32,
 		"bpm": config.bpm if config else 120,
 	}
+
+
+## Get the currently playing arrangement (read-only). Returns null if nothing is set.
+func get_current_arrangement():
+	return current_arrangement
+
+
+## Set modulation parameters in real time (p1, p2 feed into effect chains).
+func set_modulation(p1: float, p2: float) -> void:
+	if _player:
+		_player.modulation_p1 = p1
+		_player.modulation_p2 = p2
 
 
 ## Get the best candidate from the last generation run.
@@ -170,3 +185,4 @@ func _set_arrangement_internal(arr) -> void:
 
 func _on_level_changed(new_level: int) -> void:
 	print("Soundtrack: level changed to %d" % new_level)
+	level_changed.emit(new_level)
