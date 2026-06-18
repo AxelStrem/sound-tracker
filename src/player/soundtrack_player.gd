@@ -9,14 +9,12 @@ extends Node
 # ---------------------------------------------------------------------------
 
 signal level_changed(new_level: int)
-signal playback_finished()
 
 ## Maximum concurrent AudioStreamPlayer instances per track (for overlapping tails).
 const PLAYER_POOL_SIZE := 4
 
 var arrangement  ## Arrangement
 const _BeatClock = preload("res://src/player/beat_clock.gd")
-const TrackBusSetup = preload("res://src/audio/track_bus_setup.gd")
 
 var config  ## SoundtrackConfig
 var instruments: Array = []
@@ -62,7 +60,7 @@ func setup(_arrangement, _config, _instruments: Array) -> void:
 	config = _config
 	instruments = _instruments
 
-	TrackBusSetup.setup(config.track_count, arrangement, instruments, config.seed, config)
+	TrackBusSetup.setup(config.track_count, arrangement, instruments, config.rng_seed, config)
 	_build_lookups()
 	_create_player_pools()
 	_create_beat_clock()
@@ -244,7 +242,7 @@ func _acquire_player(track_index: int) -> AudioStreamPlayer:
 	return null  # all busy
 
 
-func _release_player(track_index: int, player: AudioStreamPlayer) -> void:
+func _release_player(_track_index: int, player: AudioStreamPlayer) -> void:
 	player.stop()
 	player.stream = null
 	_busy_players.erase(player)

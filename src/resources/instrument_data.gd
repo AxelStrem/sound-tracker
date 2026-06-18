@@ -256,11 +256,11 @@ func _list_subdirs(dir_path: String) -> Array[String]:
 	if dir == null:
 		return out
 	dir.list_dir_begin()
-	var name := dir.get_next()
-	while name != "":
-		if dir.current_is_dir() and not name.begins_with("."):
-			out.append(name)
-		name = dir.get_next()
+	var entry_name := dir.get_next()
+	while entry_name != "":
+		if dir.current_is_dir() and not entry_name.begins_with("."):
+			out.append(entry_name)
+		entry_name = dir.get_next()
 	dir.list_dir_end()
 	return out
 
@@ -272,11 +272,11 @@ func _list_files(dir_path: String) -> Array[String]:
 	if dir == null:
 		return out
 	dir.list_dir_begin()
-	var name := dir.get_next()
-	while name != "":
+	var entry_name := dir.get_next()
+	while entry_name != "":
 		if not dir.current_is_dir():
-			out.append(name)
-		name = dir.get_next()
+			out.append(entry_name)
+		entry_name = dir.get_next()
 	dir.list_dir_end()
 	return out
 

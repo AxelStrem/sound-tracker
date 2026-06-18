@@ -61,11 +61,11 @@ func setup(instruments: Array, cfg) -> void:
 	_build_lookups()
 
 
-func generate_candidates(count: int, seed: int) -> Array:
+func generate_candidates(count: int, rng_seed: int) -> Array:
 	"""Generate `count` arrangement candidates from the given seed.
 	Returns array sorted by total_score descending."""
 	_rng = RandomNumberGenerator.new()
-	_rng.seed = seed
+	_rng.seed = rng_seed
 
 	var results: Array = []
 	for _i in range(count):
@@ -318,7 +318,7 @@ func _score_harmony(arrangement) -> float:
 				var pc1 := n1 % 12
 				var pc2 := n2 % 12
 				var cof_dist := _cof_distance(pc1, pc2)
-				var max_oct := maxi(n1 / 12, n2 / 12)
+				var max_oct := maxi(n1 / 12.0, n2 / 12.0)
 
 				var penalty = COF_PENALTY[cof_dist]
 
@@ -403,4 +403,4 @@ static func generate_from_paths(instrument_paths: Array, config_path: String,
 
 	var arranger = load("res://src/core/arranger.gd").new()
 	arranger.setup(instruments, config)
-	return arranger.generate_candidates(candidate_count, config.seed)
+	return arranger.generate_candidates(candidate_count, config.rng_seed)

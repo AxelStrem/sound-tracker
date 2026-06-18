@@ -16,5 +16,45 @@
         "mix":       [1.0, 0.0, 0.0, 0.0]
       }
     }
-  ]
+  ],
+  "multiband": {
+    "enabled": true,
+    "crossover_low_mid_hz": 300,
+    "crossover_mid_high_hz": 3000,
+    "output_gain_db": 0.0,
+    "amount": 0.6,
+    "low": {
+      "threshold_db": -24.0,
+      "ratio": 8.0,
+      "attack_us": 2000.0,
+      "release_ms": 80.0,
+      "upward_threshold_db": -40.0,
+      "upward_ratio": 3.0,
+      "upward_attack_us": 8000.0,
+      "upward_release_ms": 200.0,
+      "gain_db": 14.0
+    },
+    "mid": {
+      "threshold_db": -24.0,
+      "ratio": 6.0,
+      "attack_us": 2000.0,
+      "release_ms": 100.0,
+      "upward_threshold_db": -40.0,
+      "upward_ratio": 2.5,
+      "upward_attack_us": 8000.0,
+      "upward_release_ms": 250.0,
+      "gain_db": 12.0
+    },
+    "high": {
+      "threshold_db": -28.0,
+      "ratio": 10.0,
+      "attack_us": 1000.0,
+      "release_ms": 60.0,
+      "upward_threshold_db": -44.0,
+      "upward_ratio": 3.5,
+      "upward_attack_us": 5000.0,
+      "upward_release_ms": 150.0,
+      "gain_db": 16.0
+    }
+  }
 }

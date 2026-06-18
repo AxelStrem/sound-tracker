@@ -256,7 +256,7 @@ func _init_soundtrack() -> void:
 		Soundtrack.config.bpm,
 		Soundtrack.config.loop_beats,
 		Soundtrack.config.track_count,
-		Soundtrack.config.seed
+		Soundtrack.config.rng_seed
 	])
 
 	var paths := [
@@ -306,7 +306,7 @@ func _restart() -> void:
 		_init_soundtrack()
 
 	# Randomize seed so each restart gives a different pattern
-	Soundtrack.config.seed = randi()
+	Soundtrack.config.rng_seed = randi()
 
 	var candidates = Soundtrack.generate_candidates(20)
 	if candidates.is_empty():
@@ -314,7 +314,7 @@ func _restart() -> void:
 		_update_status("No candidates generated")
 		return
 
-	print("Generated %d candidates (seed=%d)" % [candidates.size(), Soundtrack.config.seed])
+	print("Generated %d candidates (seed=%d)" % [candidates.size(), Soundtrack.config.rng_seed])
 	for i in range(mini(3, candidates.size())):
 		var c = candidates[i]
 		print("  #%d: pulse=%.3f harmony=%.3f total=%.3f" % [
@@ -337,7 +337,7 @@ func _restart() -> void:
 		details += "track %d: %s → %s\n" % [track.track_index, track.instrument_id, slots_str]
 
 	# Cache for live level updates
-	_status_seed = Soundtrack.config.seed
+	_status_seed = Soundtrack.config.rng_seed
 	_status_pulse = best.pulse_score
 	_status_harmony = best.harmony_score
 	_status_details = details

@@ -62,7 +62,7 @@ func generate_candidates(count: int = 20) -> Array:
 
 	var arranger := _Arranger.new()
 	arranger.setup(instruments, config)
-	current_candidates = arranger.generate_candidates(count, config.seed)
+	current_candidates = arranger.generate_candidates(count, config.rng_seed)
 	return current_candidates
 
 
@@ -74,7 +74,7 @@ func generate_one():
 
 	var arranger := _Arranger.new()
 	arranger.setup(instruments, config)
-	var results := arranger.generate_candidates(1, config.seed)
+	var results := arranger.generate_candidates(1, config.rng_seed)
 	if results.size() > 0:
 		return results[0]
 	return null
