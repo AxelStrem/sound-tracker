@@ -10,6 +10,10 @@ var bpm: int = 120
 ## Number of audio tracks available
 var track_count: int = 8
 
+## Which bus the Soundtrack bus sends its output to.
+## Set to "Music" or similar to route through your game's mix bus.
+var soundtrack_target_bus: String = "Master"
+
 ## RNG seed — same seed always produces the same arrangement
 var rng_seed: int = 0
 
@@ -44,6 +48,7 @@ static func load_from_json(path: String) -> SoundtrackConfig:
 	cfg.loop_beats = int(json.get("loop_beats", 32))
 	cfg.bpm = int(json.get("bpm", 120))
 	cfg.track_count = int(json.get("track_count", 8))
+	cfg.soundtrack_target_bus = str(json.get("soundtrack_target_bus", "Master"))
 	cfg.rng_seed = int(json.get("seed", 0))
 
 	cfg.required_tracks.clear()

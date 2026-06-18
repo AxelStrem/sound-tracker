@@ -7,16 +7,16 @@ extends RefCounted
 # global parameters (p1, p2).
 #
 # Bus topology (multiband disabled):
-#   0: Master
-#   1: Soundtrack → Master
-#   2: Mix        → Soundtrack
-#   3: track_0    → Mix
+#   0: Master              ← (your game buses may precede this)
+#   N: Soundtrack → [target_bus, default: Master]
+#   M: Mix        → Soundtrack
+#   K: track_0    → Mix
 #   ...
-#  10: track_7    → Mix
+#   K+7: track_7  → Mix
 #
 # Bus topology (multiband enabled):
 #   0: Master
-#   1: Soundtrack → Master
+#   N: Soundtrack → [target_bus, default: Master]
 #   2: BandLow    → Soundtrack
 #   3: BandMid    → Soundtrack
 #   4: BandHigh   → Soundtrack
@@ -78,10 +78,18 @@ class ParamBinding extends RefCounted:
 # Public API
 # =========================================================================
 
+static var _layout_change_count: int = 0
+
 ## Create per-track buses and build effect chains based on the arrangement's
 ## instrument assignments.  Safe to call multiple times (stale buses are
 ## cleaned up first).
 static func setup(track_count: int, arrangement, instruments: Array, rng_seed: int, config = null) -> void:
+	# Monitor bus_layout_changed to diagnose editor Audio tab sync issues
+	if not AudioServer.bus_layout_changed.is_connected(_on_bus_layout_changed):
+		AudioServer.bus_layout_changed.connect(_on_bus_layout_changed)
+	_layout_change_count = 0
+	print("TrackBusSetup: starting bus setup, AudioServer has %d buses" % AudioServer.bus_count)
+
 	_remove_existing_buses()
 	_chains.clear()
 	_band_low_idx = -1
@@ -102,11 +110,12 @@ static func setup(track_count: int, arrangement, instruments: Array, rng_seed: i
 	for inst in instruments:
 		inst_map[inst.id] = inst
 
-	# === Soundtrack bus (outputs to Master) — create FIRST so sends can target it ===
+	# === Soundtrack bus — create FIRST so sends can target it ===
+	var target_bus := _get_target_bus(config)
 	var st_idx := AudioServer.bus_count
 	AudioServer.add_bus(st_idx)
 	AudioServer.set_bus_name(st_idx, SOUNDTRACK_BUS)
-	AudioServer.set_bus_send(st_idx, &"Master")
+	AudioServer.set_bus_send(st_idx, target_bus)
 
 	# === Multiband compressor band buses (between Mix and Soundtrack) ===
 	var mb_cfg := _get_multiband_config(config)
@@ -180,6 +189,8 @@ static func setup(track_count: int, arrangement, instruments: Array, rng_seed: i
 				"upward_release_ms": 300.0,
 			})
 
+	_dump_bus_topology()
+
 
 ## Push modulation parameters to every bound parameter.
 ## Call this every frame (or whenever p1/p2 change).
@@ -230,6 +241,61 @@ static func soundtrack_bus_index() -> int:
 ## Public: find the Mix bus index.
 static func mix_bus_index() -> int:
 	return _find_bus_index_by_name(MIX_BUS)
+
+
+## Resolve the target bus from config, defaulting to &"Master".
+## If the target bus doesn't exist at runtime, it is created and routed to Master.
+## Refuses to return SOUNDTRACK_BUS (would create a self-loop).
+static func _get_target_bus(config) -> StringName:
+	var target: StringName = &"Master"
+	if config and "soundtrack_target_bus" in config:
+		var t = config.soundtrack_target_bus
+		if t is String and not t.is_empty():
+			target = StringName(t)
+	# Guard against self-loop: Soundtrack → Soundtrack would cause
+	# the audio engine to detect a cycle and mute the bus.
+	if target == SOUNDTRACK_BUS:
+		push_warning("TrackBusSetup: soundtrack_target_bus cannot be '%s' (self-loop). Falling back to 'Master'." % [SOUNDTRACK_BUS])
+		return &"Master"
+	# If the target bus doesn't exist at runtime, create it.
+	# (Godot's buses/default_bus_layout is editor-only; runtime only has Master
+	#  unless the game project explicitly loads a .tres at startup.)
+	if _find_bus_index_by_name(target) < 0:
+		var idx := AudioServer.bus_count
+		AudioServer.add_bus(idx)
+		AudioServer.set_bus_name(idx, target)
+		AudioServer.set_bus_send(idx, &"Master")
+		print("TrackBusSetup: created output bus '%s' at index %d" % [target, idx])
+	return target
+
+
+## Diagnostic: print the full bus topology to the console.
+static func _dump_bus_topology() -> void:
+	print("=== Audio Bus Topology ===")
+	for i in range(AudioServer.bus_count):
+		var bname := AudioServer.get_bus_name(i)
+		var send := AudioServer.get_bus_send(i)
+		var vol := AudioServer.get_bus_volume_db(i)
+		var fx_count := AudioServer.get_bus_effect_count(i)
+		var active := AudioServer.is_bus_channel_active(i, 0)
+		var peak_l := AudioServer.get_bus_peak_volume_left_db(i, 0)
+		var peak_r := AudioServer.get_bus_peak_volume_right_db(i, 0)
+		var fx_names: Array[String] = []
+		for fi in range(fx_count):
+			var efx := AudioServer.get_bus_effect(i, fi)
+			fx_names.append(efx.get_class() if efx else "null")
+		print("  [%d] %-12s → %-12s  vol=%+.1f dB  active=%s  peak=[%+.1f, %+.1f]  fx=%s" % [i, bname, send, vol, active, peak_l, peak_r, ",".join(fx_names)])
+	# Also print the bus count the editor should see
+	print("  Total buses: %d (editor Audio tab should show this many)" % AudioServer.bus_count)
+
+
+## Connected to AudioServer.bus_layout_changed for diagnostics.
+static func _on_bus_layout_changed() -> void:
+	_layout_change_count += 1
+	if _layout_change_count <= 4 or _layout_change_count % 5 == 0:
+		print("  [bus_layout_changed #%d] AudioServer now has %d buses" % [_layout_change_count, AudioServer.bus_count])
+	print("  AudioEffectSend registered: %s" % ClassDB.class_exists("AudioEffectSend"))
+	print("===========================")
 
 
 # =========================================================================

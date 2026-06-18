@@ -18,7 +18,6 @@ config/icon="res://icon.svg"
 [audio]
 
 buses/default_bus_layout="uid://dmeyj5d7qa304"
-bus_layout="res://default_bus_layout.tres"
 
 [autoload]
 

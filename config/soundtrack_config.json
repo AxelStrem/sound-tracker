@@ -1,6 +1,7 @@
 {
   "loop_beats": 16,
   "bpm": 114,
+  "soundtrack_target_bus": "Music",
   "track_count": 8,
   "seed": 12345,
   "required_tracks": [0, 3, 7],

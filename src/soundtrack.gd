@@ -110,6 +110,33 @@ func stop() -> void:
 		_player.stop()
 
 
+## Set the volume (dB) of the Soundtrack's output. This adjusts the
+## game's target bus (e.g. "Music") — not Soundtrack's internal buses.
+func set_volume_db(db: float) -> void:
+	var target = config.soundtrack_target_bus if config else "Master"
+	var idx := AudioServer.get_bus_index(target)
+	if idx >= 0:
+		AudioServer.set_bus_volume_db(idx, db)
+		if OS.is_debug_build():
+			print("Soundtrack: %s volume = %+.1f dB" % [target, db])
+
+
+## Print the current volume (dB) of the output bus. Useful for verifying
+## that runtime routing is correct when the Audio tab shows nothing.
+func log_volume() -> void:
+	var target = config.soundtrack_target_bus if config else "Master"
+	var idx := AudioServer.get_bus_index(target)
+	if idx >= 0:
+		var db := AudioServer.get_bus_volume_db(idx)
+		print("Soundtrack: output bus '%s' (index %d) is at %+.1f dB" % [target, idx, db])
+		# Also show Master for sanity
+		var m_idx := AudioServer.get_bus_index("Master")
+		if m_idx >= 0 and m_idx != idx:
+			print("Soundtrack: Master bus (index %d) is at %+.1f dB" % [m_idx, AudioServer.get_bus_volume_db(m_idx)])
+	else:
+		push_error("Soundtrack: output bus '%s' not found in AudioServer." % [target])
+
+
 func next_level() -> void:
 	if _player:
 		_player.next_level()
