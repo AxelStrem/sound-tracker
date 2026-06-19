@@ -525,7 +525,7 @@ static func _build_effect(bus_idx: int, eff_data: Dictionary, rng: RandomNumberG
 	if eff_type.is_empty():
 		return null
 
-	var spec = EffectSpec.get_spec(eff_type)
+	var spec = STEffectSpec.get_spec(eff_type)
 	if spec == null:
 		push_warning("TrackBusSetup: unknown effect type '%s'" % eff_type)
 		return null
