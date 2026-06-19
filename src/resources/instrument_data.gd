@@ -33,6 +33,12 @@ class SnippetDef:
 # ---------------------------------------------------------------------------
 # InstrumentData
 # ---------------------------------------------------------------------------
+
+## Base path for audio files. Defaults to "res://audio/" but is automatically
+## inferred from the first instrument JSON path (works correctly when the
+## project is used as a submodule at e.g. "res://addons/sound-tracker/").
+static var audio_base_path := "res://audio/"
+
 var id: String = ""
 var name: String = ""
 var allowed_tracks: Array = []        ## Track indices this instrument may use
@@ -109,6 +115,12 @@ static func load_from_json(path: String) -> STInstrumentData:
 		push_error("InstrumentData: invalid JSON in: %s" % path)
 		return null
 
+	# Infer audio base path from the instrument JSON location.
+	# E.g. "res://addons/sound-tracker/instruments/acid.json" → "res://addons/sound-tracker/audio/"
+	# E.g. "res://instruments/acid.json" → "res://audio/"
+	var up_two := path.get_base_dir().get_base_dir()
+	audio_base_path = up_two.path_join("audio") + "/"
+
 	var inst := STInstrumentData.new()
 	inst.id = str(json.get("id", ""))
 	inst.name = str(json.get("name", inst.id))
@@ -164,7 +176,7 @@ const AUDIO_EXTENSIONS := ["ogg", "wav", "mp3"]
 
 func _build_audio_manifest() -> void:
 	audio_manifest.clear()
-	var base := "res://audio/%s/" % id
+	var base := audio_base_path.path_join(id) + "/"
 
 	for snip in snippets:
 		var snip_manifest := {}
