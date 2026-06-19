@@ -259,18 +259,16 @@ func _init_soundtrack() -> void:
 		Soundtrack.config.rng_seed
 	])
 
-	var paths := [
-		"res://instruments/acid.json",
-		"res://instruments/aug-bounce.json",
-		"res://instruments/bleeps.json",
-		"res://instruments/kit-909.json",
-		"res://instruments/kit-909-bad.json",
-		"res://instruments/pad-kal.json",
-		"res://instruments/phat-amen.json",
-		"res://instruments/phat-bass.json",
-		"res://instruments/pigments.json",
-		"res://instruments/scary-piano.json",
-	]
+	var paths: Array[String] = []
+	var dir := DirAccess.open("res://instruments/")
+	if dir:
+		dir.list_dir_begin()
+		var fname := dir.get_next()
+		while fname != "":
+			if not dir.current_is_dir() and fname.get_extension() == "json":
+				paths.append("res://instruments/" + fname)
+			fname = dir.get_next()
+		dir.list_dir_end()
 	Soundtrack.load_instruments(paths)
 	print("Loaded %d instruments" % Soundtrack.instruments.size())
 	for inst in Soundtrack.instruments:
@@ -394,6 +392,13 @@ func _rebuild_pattern_view(arr) -> void:
 	for track in arr.tracks:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 0)
+
+		# Mute checkbox
+		var check := CheckBox.new()
+		check.button_pressed = Soundtrack.is_track_muted(track.track_index)
+		check.toggled.connect(func(on: bool): Soundtrack.set_track_muted(track.track_index, on))
+		check.custom_minimum_size = Vector2(40, ROW_HEIGHT)
+		row.add_child(check)
 
 		# Track label
 		var lbl := Label.new()

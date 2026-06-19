@@ -39,6 +39,9 @@ var _audio_cache: Dictionary = {}
 var _pending_level: int = -1
 var _pending_since_beat: int = -1  ## Beat when next_level() was called
 
+# Per-track mute (track_index -> bool). Muted tracks don't produce audio.
+var _track_muted: Dictionary = {}
+
 # ---------------------------------------------------------------------------
 # Global modulation parameters — set these from outside to animate effects.
 # p1, p2 are piped into every effect parameter as:  value = base + p1*p1_coef + p2*p2_coef
@@ -138,6 +141,22 @@ func next_level() -> void:
 	_pending_since_beat = _beat_clock.current_beat if _beat_clock else 0
 
 
+## Mute or unmute a single track by index. Muted tracks produce no audio.
+func set_track_muted(track_index: int, muted: bool) -> void:
+	_track_muted[track_index] = muted
+
+
+## Returns true if the given track is currently muted.
+func is_track_muted(track_index: int) -> bool:
+	return _track_muted.get(track_index, false)
+
+
+## Mute or unmute ALL tracks at once.
+func set_all_tracks_muted(muted: bool) -> void:
+	for t in arrangement.tracks:
+		_track_muted[t.track_index] = muted
+
+
 # ---------------------------------------------------------------------------
 # Beat handling
 # ---------------------------------------------------------------------------
@@ -156,6 +175,9 @@ func _on_beat(beat_number: int) -> void:
 		pass
 
 	for track in arrangement.tracks:
+		if _track_muted.get(track.track_index, false):
+			continue
+
 		for slot in track.slots:
 			if slot.start_beat != beat_number:
 				continue

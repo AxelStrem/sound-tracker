@@ -3,6 +3,7 @@
   "name": "Aug Bounce",
   "allowed_tracks": [1, 2, 3, 4, 5, 6, 7],
   "incompatible": [],
+  "probability": 0.0,
   "snippets": [
     {
       "id": "basic",

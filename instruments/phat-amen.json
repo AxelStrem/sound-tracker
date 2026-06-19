@@ -3,6 +3,14 @@
   "name": "Phat Amen",
   "allowed_tracks": [0],
   "incompatible": ["kit-909", "kit-909-bad"],
+    "effects": [
+    {
+      "type": "volume",
+      "params": {
+        "gain": [-6.0, 0.0, 0.0, 0.0]
+      }
+    }
+  ],
   "snippets": [
     {
       "id": "basic",

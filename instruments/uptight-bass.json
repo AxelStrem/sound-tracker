@@ -1,0 +1,34 @@
+{
+  "id": "uptight-bass",
+  "name": "Uptight Bass",
+  "allowed_tracks": [1, 2, 3, 4],
+  "incompatible": [],
+  "probability": 100.0,
+  "snippets": [
+    {
+      "id": "p1-1",
+      "pulse": "8",
+      "notes": "24:36"
+    },
+    {
+      "id": "p1-2",
+      "pulse": "7",
+      "notes": "24"
+    },
+    {
+      "id": "p1-3",
+      "pulse": "9",
+      "notes": "24:36"
+    },
+    {
+      "id": "p1-4",
+      "pulse": "8",
+      "notes": "24:29"
+    },
+    {
+      "id": "p2-1",
+      "pulse": "85",
+      "notes": "24:25:27"
+    }
+  ]
+}

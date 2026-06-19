@@ -166,6 +166,25 @@ func set_modulation(p1: float, p2: float) -> void:
 		_player.modulation_p2 = p2
 
 
+## Mute or unmute a single track by index (0-based). Muted tracks produce no audio.
+func set_track_muted(track_index: int, muted: bool) -> void:
+	if _player:
+		_player.set_track_muted(track_index, muted)
+
+
+## Returns true if the given track is currently muted.
+func is_track_muted(track_index: int) -> bool:
+	if _player:
+		return _player.is_track_muted(track_index)
+	return false
+
+
+## Mute or unmute ALL tracks at once.
+func set_all_tracks_muted(muted: bool) -> void:
+	if _player:
+		_player.set_all_tracks_muted(muted)
+
+
 ## Get the best candidate from the last generation run.
 func get_best_candidate():
 	if current_candidates.size() > 0:

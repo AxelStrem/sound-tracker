@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://b2jqrx7rpgjkd"
-path="res://.godot/imported/l7.wav-91a70fd93e2b68b45b42a0f2fbe5b646.sample"
+uid="uid://xsar35kvngg4"
+path="res://.godot/imported/l1.wav-5041a004f368c9cc65215eaff1dbc7cd.sample"
 
 [deps]
 
-source_file="res://audio/phat-amen/basic/0/l7.wav"
-dest_files=["res://.godot/imported/l7.wav-91a70fd93e2b68b45b42a0f2fbe5b646.sample"]
+source_file="res://audio/uptight-bass/p1-2/0/l1.wav"
+dest_files=["res://.godot/imported/l1.wav-5041a004f368c9cc65215eaff1dbc7cd.sample"]
 
 [params]
 
